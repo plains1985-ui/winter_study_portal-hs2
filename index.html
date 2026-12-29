@@ -71,6 +71,7 @@
   .subj-btn.active-modern { background: var(--modern); border-color: #818cf8; color: #fff; }
   .subj-btn.active-kobun { background: var(--kobun); border-color: #2dd4bf; color: #fff; }
   .subj-btn.active-english { background: var(--english); border-color: #38bdf8; color: #fff; }
+  .subj-btn.active-teacher { background: #b45309; border-color: #fcd34d; color: #fff; }
 
   .stage {
     width: 100%;
@@ -242,6 +243,7 @@
     <button type="button" class="subj-btn" id="tab-modern" onclick="switchTab('modern')">📘 現代文（語彙80語）</button>
     <button type="button" class="subj-btn" id="tab-kobun" onclick="switchTab('kobun')">📗 古文（文法・活用表）</button>
     <button type="button" class="subj-btn" id="tab-english" onclick="switchTab('english')">📙 英文読解（基礎診断）</button>
+    <button type="button" class="subj-btn" id="tab-teacher" onclick="switchTab('teacher')">👨‍🏫 講師用</button>
   </div>
 </nav>
 
@@ -254,7 +256,7 @@
           <h1>冬休み2週間・3教科オールインワン学習ポータル</h1>
           <p>現代文（語彙ノート）・古文（文法基礎マスター）・英文読解（基礎診断）を1ファイルに統合。<br>どの教科を開いてもブラウザ内に履歴と学習時間が自動保存され、いつでも一括出力できます。</p>
         </div>
-        <button type="button" class="arch-btn" style="background:#10b981;" onclick="copyUnifiedAll()">📤 3教科まとめJSONコピー</button>
+        <button type="button" class="arch-btn" style="background:#10b981;" onclick="copyUnifiedAll()">📤 3教科まとめJSONコピー（LINE用軽量版）</button>
       </div>
 
       <div class="hub-kpi-row" id="hub-kpi-row"></div>
@@ -307,6 +309,39 @@
           <button type="button" class="arch-btn outline" onclick="refreshHubStats()">🔄 数値の最新化</button>
         </div>
       </div>
+
+      
+    </div>
+  </div>
+
+  <!-- 講師用専用ビュー -->
+  <div id="view-teacher" class="hub-view hidden">
+    <div class="hub-inner">
+      <div class="hub-hero" style="background:linear-gradient(135deg, #451a03 0%, #78350f 60%, #92400e 100%);">
+        <div>
+          <h1>👨‍🏫 講師用：生徒進捗ビューア</h1>
+          <p>生徒から届いたJSONファイルやLINE・チャットの軽量JSONテキストを読み込み、学習時間・要復習・最高スコアを一覧管理します。</p>
+        </div>
+        <button type="button" class="arch-btn" style="background:#334155;" onclick="switchTab('hub')">← 生徒用ポータルへ戻る</button>
+      </div>
+      <div class="archive-card" style="margin-top:14px;">
+        <h2>👨‍🏫 講師用：生徒の進捗ビューア（JSON読込）</h2>
+        <p>生徒から送られてきた<strong>JSONファイル</strong>の読み込みはもちろん、LINEやメール等で届いた<strong>JSONテキストをそのまま貼り付けて読み込む</strong>こともできます。</p>
+        <div class="arch-btn-row" style="margin-bottom:10px;">
+          <button type="button" class="arch-btn" style="background:#0f766e;" onclick="document.getElementById('student-json-inp').click()">📥 生徒JSONファイルを追加読込（複数可）</button>
+          <input type="file" id="student-json-inp" accept=".json" multiple style="display:none;" onchange="importStudentProgressJSON(event)">
+          <button type="button" class="arch-btn outline" onclick="clearStudentProgress()">🗑 読込リストをクリア</button>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+          <div style="font-size:0.78rem;font-weight:800;color:#334155;margin-bottom:6px;">📋 JSONテキストをそのまま貼り付けて読込（LINE・チャット経由用）</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <input type="text" id="student-paste-name" placeholder="生徒名（例：山田太郎）" style="flex:1;min-width:180px;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:0.82rem;">
+            <button type="button" class="arch-btn" style="background:#4f46e5;" onclick="importStudentProgressText()">➕ 貼り付けたJSONを読込</button>
+          </div>
+          <textarea id="student-paste-json" rows="3" placeholder='{"schema":"brains_winter_archive_v1", ...} のテキストをここにそのまま貼り付け' style="width:100%;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:0.78rem;font-family:monospace;resize:vertical;"></textarea>
+        </div>
+        <div id="student-progress-list"></div>
+      </div>
     </div>
   </div>
 
@@ -342,20 +377,23 @@ function showToast(msg) {
 
 function switchTab(name) {
   document.getElementById("view-hub").classList.toggle("hidden", name !== "hub");
-  ["hub", "modern", "kobun", "english"].forEach(k => {
+  const tv = document.getElementById("view-teacher");
+  if (tv) tv.classList.toggle("hidden", name !== "teacher");
+  ["hub", "modern", "kobun", "english", "teacher"].forEach(k => {
     const btn = document.getElementById("tab-" + k);
     if (btn) btn.className = "subj-btn" + (k === name ? " active-" + k : "");
-    if (k !== "hub") {
+    if (k !== "hub" && k !== "teacher") {
       const fr = document.getElementById("frame-" + k);
-      fr.classList.toggle("active", k === name);
+      if (fr) fr.classList.toggle("active", k === name);
     }
   });
-  if (name !== "hub" && !loadedFrames[name]) {
+  if (name !== "hub" && name !== "teacher" && !loadedFrames[name]) {
     const fr = document.getElementById("frame-" + name);
     fr.srcdoc = APP_SOURCES[name];
     loadedFrames[name] = true;
   }
   if (name === "hub") refreshHubStats();
+  if (name === "teacher") renderStudentProgressList();
 }
 
 function readStore(key) {
@@ -419,10 +457,39 @@ function buildArchivePayload() {
   };
 }
 
+function buildLiteArchivePayload() {
+  const full = buildArchivePayload();
+  const liteSubjects = {};
+  ["modern", "kobun", "english"].forEach(k => {
+    const sub = full.subjects[k];
+    if (!sub) return;
+    const liteRecs = {};
+    if (sub.records) {
+      Object.entries(sub.records).forEach(([id, r]) => {
+        if (!r) return;
+        const obj = { a: r.attempts || 0, c: r.correct || 0, w: r.lastWrong ? 1 : 0 };
+        if (r.doubt) obj.d = 1;
+        liteRecs[id] = obj;
+      });
+    }
+    liteSubjects[k] = {
+      official: sub.official || {},
+      studyTime: (sub.studyTime && sub.studyTime[k]) ? { [k]: sub.studyTime[k] } : {},
+      history: (sub.history || []).slice(0, 15),
+      records: liteRecs
+    };
+  });
+  return {
+    schema: "brains_winter_archive_lite_v1",
+    exportedAt: full.exportedAt,
+    subjects: liteSubjects
+  };
+}
+
 function copyUnifiedAll() {
-  const str = JSON.stringify(buildArchivePayload());
+  const str = JSON.stringify(buildLiteArchivePayload());
   navigator.clipboard.writeText(str)
-    .then(() => showToast("3教科まとめJSONをコピーしました！"))
+    .then(() => showToast("軽量JSONをコピーしました！（約" + str.length + "文字）"))
     .catch(() => prompt("以下をコピーしてください：", str));
 }
 
@@ -459,7 +526,172 @@ function importAllJSON(event) {
   event.target.value = "";
 }
 
-window.onload = () => { refreshHubStats(); };
+const STUDENT_PROG_KEY = "brains_winter_teacher_students_v1";
+
+function loadStudentProgressList() {
+  try {
+    return JSON.parse(localStorage.getItem(STUDENT_PROG_KEY) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveStudentProgressList(list) {
+  try {
+    localStorage.setItem(STUDENT_PROG_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function importStudentProgressJSON(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const list = loadStudentProgressList();
+  let done = 0;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        const defaultName = file.name.replace(/\.json$/i, "");
+        const studentName = (prompt("生徒名を入力してください：", data.studentName || defaultName) || defaultName).trim();
+
+        const entry = {
+          id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: studentName,
+          importedAt: new Date().toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }),
+          raw: data
+        };
+
+        const existIdx = list.findIndex(x => x.name === studentName);
+        if (existIdx >= 0) list[existIdx] = entry;
+        else list.unshift(entry);
+      } catch (err) {
+        alert(file.name + " の読み込みに失敗しました：" + err.message);
+      } finally {
+        done++;
+        if (done === files.length) {
+          saveStudentProgressList(list);
+          renderStudentProgressList();
+          showToast(files.length + "件の生徒データを読み込みました");
+        }
+      }
+    };
+    reader.readAsText(file);
+  });
+  e.target.value = "";
+}
+
+function importStudentProgressText() {
+  const ta = document.getElementById("student-paste-json");
+  const nameInp = document.getElementById("student-paste-name");
+  const rawText = (ta.value || "").trim();
+  if (!rawText) {
+    alert("JSONテキストを貼り付けてください。");
+    return;
+  }
+  try {
+    const data = JSON.parse(rawText);
+    const defaultName = data.studentName || ("生徒_" + new Date().toLocaleDateString("ja-JP", { month:"numeric", day:"numeric" }).replace("/", ""));
+    const studentName = (nameInp.value || "").trim() || (prompt("生徒名を入力してください：", defaultName) || defaultName).trim();
+
+    const list = loadStudentProgressList();
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: studentName,
+      importedAt: new Date().toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }),
+      raw: data
+    };
+    const existIdx = list.findIndex(x => x.name === studentName);
+    if (existIdx >= 0) list[existIdx] = entry;
+    else list.unshift(entry);
+
+    saveStudentProgressList(list);
+    renderStudentProgressList();
+    ta.value = "";
+    nameInp.value = "";
+    showToast(studentName + " の進捗データを読み込みました！");
+  } catch (err) {
+    alert("JSONの解析に失敗しました。テキストが最後までコピーされているか確認してください。\n詳細：" + err.message);
+  }
+}
+
+function removeStudentProgress(id) {
+  const list = loadStudentProgressList().filter(x => x.id !== id);
+  saveStudentProgressList(list);
+  renderStudentProgressList();
+}
+
+function clearStudentProgress() {
+  if (!confirm("読み込んだ生徒の進捗データをすべて削除しますか？")) return;
+  saveStudentProgressList([]);
+  renderStudentProgressList();
+}
+
+function extractSubjMetrics(raw, key) {
+  const subjectsObj = raw.subjects || raw;
+  const sub = subjectsObj[key] || (raw.subject === key ? raw : null);
+  const st = (sub && sub.studyTime && sub.studyTime[key]) || (raw.studyTime && raw.studyTime[key]) || { totalSeconds: 0, daily: {} };
+  const totalMin = Math.round((st.totalSeconds || 0) / 60);
+  const recs = (sub && sub.records) || {};
+  const wrongCnt = Object.values(recs).filter(r => r && (r.lastWrong || r.w === 1)).length;
+  const doubtCnt = Object.values(recs).filter(r => r && (r.doubt || r.d === 1)).length;
+  const off = (sub && sub.official) || {};
+  return { totalMin, wrongCnt, doubtCnt, off, recs };
+}
+
+function renderStudentProgressList() {
+  const box = document.getElementById("student-progress-list");
+  if (!box) return;
+  const list = loadStudentProgressList();
+  if (!list.length) {
+    box.innerHTML = `<div style="padding:14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;color:#64748b;font-size:0.8rem;text-align:center;">まだ生徒のJSONファイルが読み込まれていません。</div>`;
+    return;
+  }
+
+  const fmtOff = (slot) => {
+    if (!slot || slot.bestScore === undefined || slot.bestScore < 0) return "未実施";
+    const pct = slot.total ? Math.round((slot.bestScore / slot.total) * 100) : 0;
+    return `${slot.bestScore}/${slot.total} (${pct}%)`;
+  };
+
+  box.innerHTML = list.map(st => {
+    const m = extractSubjMetrics(st.raw, "modern");
+    const k = extractSubjMetrics(st.raw, "kobun");
+    const e = extractSubjMetrics(st.raw, "english");
+    const sumMin = m.totalMin + k.totalMin + e.totalMin;
+
+    return `
+      <div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="font-weight:900;color:#0f172a;font-size:0.95rem;">👤 ${st.name} <span style="font-size:0.72rem;color:#64748b;font-weight:700;">（読込日：${st.importedAt}｜3教科合計：${sumMin}分）</span></div>
+          <button type="button" class="arch-btn outline" style="padding:4px 10px;font-size:0.72rem;color:#dc2626;" onclick="removeStudentProgress('${st.id}')">削除</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:0.78rem;">
+          <div style="background:#fff;border:1px solid #c7d2fe;border-top:3px solid #4f46e5;border-radius:8px;padding:8px 10px;">
+            <strong style="color:#4f46e5;">📘 現代文</strong><br>
+            学習時間：<strong>${m.totalMin}分</strong> ／ 要復習：<strong style="color:#dc2626;">${m.wrongCnt}</strong><br>
+            確認：${fmtOff(m.off.check)} ／ 最終：${fmtOff(m.off.final)}
+          </div>
+          <div style="background:#fff;border:1px solid #99f6e4;border-top:3px solid #0f766e;border-radius:8px;padding:8px 10px;">
+            <strong style="color:#0f766e;">📗 古文</strong><br>
+            学習時間：<strong>${k.totalMin}分</strong> ／ 要復習：<strong style="color:#dc2626;">${k.wrongCnt}</strong><br>
+            活用表：${fmtOff(k.off.table)} ／ 基礎：${fmtOff(k.off.check)}<br>
+            最終：${fmtOff(k.off.final)} ／ 実践：${fmtOff(k.off.exam)}
+          </div>
+          <div style="background:#fff;border:1px solid #bae6fd;border-top:3px solid #0369a1;border-radius:8px;padding:8px 10px;">
+            <strong style="color:#0369a1;">📙 英文読解</strong><br>
+            学習時間：<strong>${e.totalMin}分</strong> ／ 要復習：<strong style="color:#dc2626;">${e.wrongCnt}</strong><br>
+            診断：${fmtOff(e.off.diag)} ／ 構文：${fmtOff(e.off.struct)}<br>
+            実践：${fmtOff(e.off.exam)}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.onload = () => { refreshHubStats(); renderStudentProgressList(); };
 </script>
 </body>
 </html>
